@@ -8,32 +8,37 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - rabbitmq
-      - qdrant
-      - postgres
+      rabbitmq:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
 
   worker:
     build:
       context: .
       dockerfile: ops/docker/Dockerfile
-    command: ["uv", "run", "python", "-m", "app.worker.main"]
+    command: ["python", "-m", "app.worker.main"]
     env_file:
       - .env
     depends_on:
-      - rabbitmq
-      - qdrant
-      - postgres
+      rabbitmq:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
 
   rabbitmq:
     image: rabbitmq:4-management
     hostname: rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   qdrant:
     image: qdrant/qdrant:v1.17.1
+    volumes:
+      - qdrant_data:/qdrant/storage
 
-  postgres:
-    image: postgres:17
-    environment:
-      POSTGRES_DB: rag
-      POSTGRES_USER: rag
-      POSTGRES_PASSWORD: rag
+volumes:
+  qdrant_data:

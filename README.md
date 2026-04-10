@@ -1,6 +1,6 @@
 # RAG Microservice
 
-Production-oriented scaffold for a multi-provider RAG microservice built with FastAPI, LangGraph, RabbitMQ, Qdrant, PostgreSQL, Docker, and GitHub Actions.
+Production-oriented scaffold for a multi-provider RAG microservice built with FastAPI, LangGraph, RabbitMQ, Qdrant, Docker, and GitHub Actions.
 
 ## Stack
 
@@ -8,7 +8,6 @@ Production-oriented scaffold for a multi-provider RAG microservice built with Fa
 - LangGraph for workflow orchestration
 - RabbitMQ for inter-service messaging
 - Qdrant for vector search
-- PostgreSQL for metadata and audit-ready relational storage
 - LangSmith-ready tracing hooks
 - Docker Compose for local and single-VM deployment
 
@@ -62,6 +61,5 @@ http://localhost:8000/docs
 ## Recommended Next Steps
 
 1. Add real embeddings and vector indexing.
-2. Add PostgreSQL-backed document and job persistence.
-3. Add auth and tenant isolation.
-4. Add LangSmith datasets and evaluation workflows.
+2. Add auth and tenant isolation.
+3. Add LangSmith datasets and evaluation workflows.

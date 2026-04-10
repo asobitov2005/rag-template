@@ -2,10 +2,16 @@ from functools import lru_cache
 
 from app.core.config import get_settings
 from app.graph.builder import build_chat_graph
+from app.messaging.broker import RabbitBroker
 from app.providers.factory import build_provider
 from app.retrieval.service import RetrievalService
 from app.services.chat import ChatService
 from app.services.ingest import IngestService
+
+
+@lru_cache(maxsize=1)
+def get_broker() -> RabbitBroker:
+    return RabbitBroker(get_settings())
 
 
 @lru_cache(maxsize=1)
@@ -23,4 +29,4 @@ def get_chat_service() -> ChatService:
 
 @lru_cache(maxsize=1)
 def get_ingest_service() -> IngestService:
-    return IngestService(settings=get_settings())
+    return IngestService(settings=get_settings(), broker=get_broker())

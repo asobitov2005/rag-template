@@ -1,3 +1,5 @@
+from typing import Any
+
 from langgraph.graph import END, START, StateGraph
 
 from app.graph.state import ChatGraphState
@@ -5,7 +7,7 @@ from app.providers.base import LLMProvider
 from app.retrieval.service import RetrievalService
 
 
-def build_chat_graph(provider: LLMProvider, retrieval: RetrievalService):
+def build_chat_graph(provider: LLMProvider, retrieval: RetrievalService) -> Any:
     graph = StateGraph(ChatGraphState)
 
     async def retrieve(state: ChatGraphState) -> ChatGraphState:

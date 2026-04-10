@@ -1,13 +1,17 @@
 import asyncio
+import signal
 
+import aio_pika
 import orjson
 import structlog
 
 from app.core.config import get_settings
+from app.core.logging import configure_logging
 from app.graph.builder import build_chat_graph
 from app.ingest.pipeline import IngestPipeline
 from app.messaging.broker import RabbitBroker
 from app.messaging.events import EventEnvelope, build_event
+from app.observability.langsmith import configure_langsmith
 from app.providers.factory import build_provider
 from app.retrieval.service import RetrievalService
 from app.schemas.chat import ChatRequest
@@ -33,19 +37,20 @@ async def _republish_with_retry(
 
 async def consume() -> None:
     settings = get_settings()
+    configure_logging(settings.log_level)
+    configure_langsmith(settings)
+
     broker = RabbitBroker(settings)
     retrieval = RetrievalService(settings)
     pipeline = IngestPipeline(retrieval)
     provider = build_provider(settings)
     chat_graph = build_chat_graph(provider=provider, retrieval=retrieval)
     chat_service = ChatService(provider=provider, retrieval=retrieval, graph=chat_graph)
-    connection = await broker.connect()
-    channel = await connection.channel()
-    exchange = await broker.declare_topology(channel)
+
+    await broker.declare_topology()
+    channel = await broker.channel()
     ingest_queue = await channel.declare_queue(settings.rabbitmq_ingest_queue, durable=True)
-    await ingest_queue.bind(exchange, routing_key=settings.rabbitmq_ingest_routing_key)
     chat_queue = await channel.declare_queue(settings.rabbitmq_chat_queue, durable=True)
-    await chat_queue.bind(exchange, routing_key=settings.rabbitmq_chat_routing_key)
 
     logger.info(
         "worker.started",
@@ -53,7 +58,7 @@ async def consume() -> None:
         chat_queue=settings.rabbitmq_chat_queue,
     )
 
-    async def on_ingest(message) -> None:
+    async def on_ingest(message: aio_pika.abc.AbstractIncomingMessage) -> None:
         async with message.process():
             raw_event = orjson.loads(message.body)
             event = EventEnvelope.model_validate(raw_event)
@@ -93,6 +98,7 @@ async def consume() -> None:
                         "worker.ingest.retry_scheduled",
                         document_id=event.payload.get("document_id"),
                         retry_count=retry_count + 1,
+                        error=str(exc),
                     )
                     return
 
@@ -111,7 +117,7 @@ async def consume() -> None:
                     document_id=event.payload.get("document_id"),
                 )
 
-    async def on_chat(message) -> None:
+    async def on_chat(message: aio_pika.abc.AbstractIncomingMessage) -> None:
         async with message.process():
             raw_event = orjson.loads(message.body)
             event = EventEnvelope.model_validate(raw_event)
@@ -152,6 +158,7 @@ async def consume() -> None:
                         "worker.chat.retry_scheduled",
                         correlation_id=event.correlation_id,
                         retry_count=retry_count + 1,
+                        error=str(exc),
                     )
                     return
 
@@ -173,7 +180,27 @@ async def consume() -> None:
 
     await ingest_queue.consume(on_ingest)
     await chat_queue.consume(on_chat)
-    await asyncio.Future()
+
+    stop_event = asyncio.Event()
+    loop = asyncio.get_running_loop()
+
+    def _request_shutdown() -> None:
+        logger.info("worker.shutdown.requested")
+        stop_event.set()
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            loop.add_signal_handler(sig, _request_shutdown)
+        except NotImplementedError:
+            # Signal handlers are not available on some platforms (e.g. Windows).
+            signal.signal(sig, lambda *_: _request_shutdown())
+
+    try:
+        await stop_event.wait()
+    finally:
+        logger.info("worker.stopping")
+        await broker.close()
+        logger.info("worker.stopped")
 
 
 def run_worker() -> None:

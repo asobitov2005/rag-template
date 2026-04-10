@@ -5,3 +5,8 @@ __pycache__
 .mypy_cache
 .pytest_cache
 .ruff_cache
+tests
+evals
+.env
+.env.*
+*.egg-info

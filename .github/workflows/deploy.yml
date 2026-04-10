@@ -19,8 +19,7 @@ jobs:
           key: ${{ secrets.STAGING_SSH_KEY }}
           script: |
             cd ${{ secrets.STAGING_APP_DIR }}
-            docker compose -f ops/deploy/compose.prod.yml pull
-            docker compose -f ops/deploy/compose.prod.yml up -d
+            ./ops/deploy/deploy.sh
 
   deploy-production:
     if: github.event_name == 'workflow_dispatch'
@@ -35,5 +34,4 @@ jobs:
           key: ${{ secrets.PRODUCTION_SSH_KEY }}
           script: |
             cd ${{ secrets.PRODUCTION_APP_DIR }}
-            docker compose -f ops/deploy/compose.prod.yml pull
-            docker compose -f ops/deploy/compose.prod.yml up -d
+            ./ops/deploy/deploy.sh
