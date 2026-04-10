@@ -1,0 +1,26 @@
+from functools import lru_cache
+
+from app.core.config import get_settings
+from app.graph.builder import build_chat_graph
+from app.providers.factory import build_provider
+from app.retrieval.service import RetrievalService
+from app.services.chat import ChatService
+from app.services.ingest import IngestService
+
+
+@lru_cache(maxsize=1)
+def get_retrieval_service() -> RetrievalService:
+    return RetrievalService(get_settings())
+
+
+@lru_cache(maxsize=1)
+def get_chat_service() -> ChatService:
+    provider = build_provider(get_settings())
+    retrieval = get_retrieval_service()
+    graph = build_chat_graph(provider=provider, retrieval=retrieval)
+    return ChatService(provider=provider, retrieval=retrieval, graph=graph)
+
+
+@lru_cache(maxsize=1)
+def get_ingest_service() -> IngestService:
+    return IngestService(settings=get_settings())

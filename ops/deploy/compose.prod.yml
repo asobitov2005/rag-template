@@ -1,0 +1,29 @@
+services:
+  api:
+    image: ${GHCR_IMAGE:-ghcr.io/OWNER/REPO:latest}
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    pull_policy: always
+
+  worker:
+    image: ${GHCR_IMAGE:-ghcr.io/OWNER/REPO:latest}
+    command: ["uv", "run", "python", "-m", "app.worker.main"]
+    env_file:
+      - .env
+    restart: unless-stopped
+    pull_policy: always
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.17.1
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped

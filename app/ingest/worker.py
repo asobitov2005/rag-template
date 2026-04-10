@@ -1,0 +1,180 @@
+import asyncio
+
+import orjson
+import structlog
+
+from app.core.config import get_settings
+from app.graph.builder import build_chat_graph
+from app.ingest.pipeline import IngestPipeline
+from app.messaging.broker import RabbitBroker
+from app.messaging.events import EventEnvelope, build_event
+from app.providers.factory import build_provider
+from app.retrieval.service import RetrievalService
+from app.schemas.chat import ChatRequest
+from app.services.chat import ChatService
+
+logger = structlog.get_logger(__name__)
+
+
+async def _republish_with_retry(
+    broker: RabbitBroker,
+    message: EventEnvelope,
+    routing_key: str,
+    retry_count: int,
+) -> None:
+    retry_event = build_event(
+        event_type=message.event_type,
+        payload={**message.payload, "_retry_count": retry_count + 1},
+        source=message.source,
+        correlation_id=message.correlation_id,
+    )
+    await broker.publish(retry_event, routing_key=routing_key)
+
+
+async def consume() -> None:
+    settings = get_settings()
+    broker = RabbitBroker(settings)
+    retrieval = RetrievalService(settings)
+    pipeline = IngestPipeline(retrieval)
+    provider = build_provider(settings)
+    chat_graph = build_chat_graph(provider=provider, retrieval=retrieval)
+    chat_service = ChatService(provider=provider, retrieval=retrieval, graph=chat_graph)
+    connection = await broker.connect()
+    channel = await connection.channel()
+    exchange = await broker.declare_topology(channel)
+    ingest_queue = await channel.declare_queue(settings.rabbitmq_ingest_queue, durable=True)
+    await ingest_queue.bind(exchange, routing_key=settings.rabbitmq_ingest_routing_key)
+    chat_queue = await channel.declare_queue(settings.rabbitmq_chat_queue, durable=True)
+    await chat_queue.bind(exchange, routing_key=settings.rabbitmq_chat_routing_key)
+
+    logger.info(
+        "worker.started",
+        ingest_queue=settings.rabbitmq_ingest_queue,
+        chat_queue=settings.rabbitmq_chat_queue,
+    )
+
+    async def on_ingest(message) -> None:
+        async with message.process():
+            raw_event = orjson.loads(message.body)
+            event = EventEnvelope.model_validate(raw_event)
+            retry_count = int(event.payload.get("_retry_count", 0))
+            logger.info(
+                "worker.ingest.received",
+                event_type=event.event_type,
+                event_id=event.event_id,
+                retry_count=retry_count,
+            )
+            try:
+                chunk_count = await pipeline.process(event.payload)
+                completed = build_event(
+                    event_type="document.indexed",
+                    payload={
+                        "document_id": event.payload["document_id"],
+                        "chunk_count": chunk_count,
+                    },
+                    source="worker",
+                    correlation_id=event.correlation_id or event.payload["document_id"],
+                )
+                await broker.publish(completed, routing_key="document.indexed")
+                logger.info(
+                    "worker.ingest.completed",
+                    document_id=event.payload["document_id"],
+                    chunk_count=chunk_count,
+                )
+            except Exception as exc:
+                if retry_count < settings.worker_max_retries:
+                    await _republish_with_retry(
+                        broker=broker,
+                        message=event,
+                        routing_key=settings.rabbitmq_ingest_routing_key,
+                        retry_count=retry_count,
+                    )
+                    logger.warning(
+                        "worker.ingest.retry_scheduled",
+                        document_id=event.payload.get("document_id"),
+                        retry_count=retry_count + 1,
+                    )
+                    return
+
+                failed = build_event(
+                    event_type="document.failed",
+                    payload={
+                        "document_id": event.payload.get("document_id"),
+                        "error": str(exc),
+                    },
+                    source="worker",
+                    correlation_id=event.correlation_id or str(event.payload.get("document_id")),
+                )
+                await broker.publish(failed, routing_key="document.failed")
+                logger.exception(
+                    "worker.ingest.failed",
+                    document_id=event.payload.get("document_id"),
+                )
+
+    async def on_chat(message) -> None:
+        async with message.process():
+            raw_event = orjson.loads(message.body)
+            event = EventEnvelope.model_validate(raw_event)
+            retry_count = int(event.payload.get("_retry_count", 0))
+            logger.info(
+                "worker.chat.received",
+                event_type=event.event_type,
+                event_id=event.event_id,
+                retry_count=retry_count,
+            )
+            try:
+                payload = ChatRequest.model_validate(event.payload)
+                response = await chat_service.run(payload)
+                completed = build_event(
+                    event_type="chat.completed",
+                    payload=response.model_dump(),
+                    source="worker",
+                    correlation_id=event.correlation_id,
+                )
+                if message.reply_to:
+                    await broker.publish_reply(
+                        reply_to=message.reply_to,
+                        correlation_id=message.correlation_id,
+                        event=completed,
+                    )
+                else:
+                    await broker.publish(completed, routing_key="chat.completed")
+                logger.info("worker.chat.completed", correlation_id=event.correlation_id)
+            except Exception as exc:
+                if retry_count < settings.worker_max_retries:
+                    await _republish_with_retry(
+                        broker=broker,
+                        message=event,
+                        routing_key=settings.rabbitmq_chat_routing_key,
+                        retry_count=retry_count,
+                    )
+                    logger.warning(
+                        "worker.chat.retry_scheduled",
+                        correlation_id=event.correlation_id,
+                        retry_count=retry_count + 1,
+                    )
+                    return
+
+                failed = build_event(
+                    event_type="chat.failed",
+                    payload={"error": str(exc)},
+                    source="worker",
+                    correlation_id=event.correlation_id,
+                )
+                if message.reply_to:
+                    await broker.publish_reply(
+                        reply_to=message.reply_to,
+                        correlation_id=message.correlation_id,
+                        event=failed,
+                    )
+                else:
+                    await broker.publish(failed, routing_key="chat.failed")
+                logger.exception("worker.chat.failed", correlation_id=event.correlation_id)
+
+    await ingest_queue.consume(on_ingest)
+    await chat_queue.consume(on_chat)
+    await asyncio.Future()
+
+
+def run_worker() -> None:
+    asyncio.run(consume())

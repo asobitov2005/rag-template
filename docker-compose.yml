@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: ops/docker/Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - rabbitmq
+      - qdrant
+      - postgres
+
+  worker:
+    build:
+      context: .
+      dockerfile: ops/docker/Dockerfile
+    command: ["uv", "run", "python", "-m", "app.worker.main"]
+    env_file:
+      - .env
+    depends_on:
+      - rabbitmq
+      - qdrant
+      - postgres
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+
+  qdrant:
+    image: qdrant/qdrant:v1.17.1
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: rag
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag

@@ -1,0 +1,55 @@
+[project]
+name = "rag-microservice"
+version = "0.1.0"
+description = "Enterprise-ready RAG microservice scaffold with FastAPI, LangGraph, RabbitMQ, Qdrant, and GitHub Actions."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "aio-pika>=9.5.5",
+  "fastapi>=0.116.0",
+  "httpx>=0.28.1",
+  "langchain-anthropic>=0.3.0",
+  "langchain-core>=0.3.0",
+  "langchain-google-genai>=2.1.0",
+  "langchain-openai>=0.3.0",
+  "langgraph>=0.4.0",
+  "openai>=1.110.0",
+  "orjson>=3.10.18",
+  "pydantic-settings>=2.10.1",
+  "qdrant-client>=1.15.1",
+  "structlog>=25.4.0",
+  "tenacity>=9.1.2",
+  "uvicorn[standard]>=0.35.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "mypy>=1.18.1",
+  "pytest>=8.4.1",
+  "pytest-asyncio>=1.2.0",
+  "ruff>=0.13.0",
+]
+
+[build-system]
+requires = ["setuptools>=80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_configs = true
+ignore_missing_imports = true
+strict = false
