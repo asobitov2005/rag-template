@@ -1,0 +1,80 @@
+1. Kompaniya nomi: Navro'z Data Logistics.
+2. Kompaniya 2016-yilda Toshkentda tashkil etilgan.
+3. Asosiy yo'nalish: ta'minot zanjiri uchun korporativ dasturiy yechimlar.
+4. Bosh mahsulot: bulutli logistika boshqaruv platformasi.
+5. Platforma kichik, o'rta va yirik bizneslarga xizmat qiladi.
+6. Kompaniya O'zbekiston, Qozog'iston va Qirg'izistonda faol.
+7. Markaziy Osiyo bo'ylab masofaviy qo'llab-quvvatlash mavjud.
+8. Interfeys o'zbek, rus va ingliz tillarini qo'llaydi.
+9. Sotuv modeli obuna asosidagi SaaS hisoblanadi.
+10. Narxlash ombor soni va jo'natma hajmiga qarab belgilanadi.
+11. Tizimda marshrut rejalashtirish moduli bor.
+12. Tizimda ombor qoldiqlarini kuzatish funksiyasi bor.
+13. Tizimda yetkazib berilganini tasdiqlash moduli bor.
+14. Tizimda hisob-faktura moslashtirish moduli bor.
+15. Tizim yetkazib beruvchi samaradorligini tahlil qiladi.
+16. Platforma REST API orqali integratsiyani qo'llab-quvvatlaydi.
+17. Hodisalar uchun webhook mexanizmi mavjud.
+18. 1C bilan integratsiya qo'llab-quvvatlanadi.
+19. SAP bilan middleware orqali integratsiya qilinadi.
+20. Hisobotlar CSV va XLSX formatida eksport qilinadi.
+21. Kuryerlar uchun mobil ilova mavjud.
+22. Mobil ilova oflayn rejimda ishlay oladi.
+23. Aloqa tiklanganda ma'lumotlar avtomatik sinxronlanadi.
+24. Kompaniya joriy etish bo'yicha konsalting beradi.
+25. Mijozlar uchun onboarding treninglari o'tkaziladi.
+26. Yillik SLA xizmat paketlari taklif etiladi.
+27. Standart SLA bo'yicha maqsadli uptime 99.9 foiz.
+28. Enterprise SLAda alohida account manager biriktiriladi.
+29. Axborot xavfsizligi auditi yiliga ikki marta o'tkaziladi.
+30. Tizim rolga asoslangan kirish nazoratidan foydalanadi.
+31. Korporativ mijozlar uchun SAML orqali SSO mavjud.
+32. Enterprise mijozlar uchun IP allow-list funksiyasi bor.
+33. Uzatish vaqtida ma'lumotlar TLS bilan shifrlanadi.
+34. Saqlash vaqtida ma'lumotlar shifrlangan holda turadi.
+35. Har kuni zaxira nusxa ikkilamchi mintaqaga olinadi.
+36. Favqulodda tiklash bo'yicha RPO 15 daqiqa.
+37. Favqulodda tiklash bo'yicha RTO 2 soat.
+38. Mahsulot jamoasi ikki haftalik sprintda ishlaydi.
+39. Customer success jamoasi oyma-oy health-check o'tkazadi.
+40. Savdo jamoasi asosan ishlab chiqarish va retail segmentiga qaratilgan.
+41. Eng yirik mijoz oyiga 1 milliondan ortiq jo'natma boshqaradi.
+42. O'rtacha onboarding muddati 21 kun.
+43. Churn ko'rsatkichi ketma-ket uch yil kamaygan.
+44. Net revenue retention 110 foizdan yuqori.
+45. Kompaniyada hamkor-reseller dasturi mavjud.
+46. Hamkorlar uchun texnik sertifikatlash treninglari o'tkaziladi.
+47. Qo'llab-quvvatlash chat, email va telefon orqali ishlaydi.
+48. Muhim ticketlar 24/7 rejimda ko'rib chiqiladi.
+49. Mahsulot roadmapi har chorakda yangilanadi.
+50. AI yordamchi dispatcher savollariga tez javob beradi.
+51. AI yordamchi ichki bilim bazasi hujjatlaridan foydalanadi.
+52. Bilim bazasida SOP, siyosat va incident playbooklar bor.
+53. Retrieval tizimi ombor jarayon hujjatlarini indekslaydi.
+54. Incident postmortemlar 24 oy saqlanadi.
+55. Kompaniya MTTR ko'rsatkichini doimiy kuzatadi.
+56. Muhandislik jamoasi deployment frequency ni haftalik o'lchaydi.
+57. Muhandislik jamoasi change failure rate ni oylik o'lchaydi.
+58. Xavfsizlik jamoasi zaifliklarni yopish vaqtini kuzatadi.
+59. HR jamoasi har chorak xodimlar kayfiyati so'rovini o'tkazadi.
+60. Hozirgi headcount 185 nafar xodim.
+61. Xodimlarning 42 foizi muhandislik rollarida ishlaydi.
+62. Xodimlarning 33 foizi mijozga yaqin rollarda ishlaydi.
+63. Kompaniya mahalliy universitet talabalari uchun stajirovka ochadi.
+64. Stajirovka dasturi har yoz mavsumida o'tadi.
+65. Kompaniya logistika yo'nalishidagi hackathonlarni qo'llab-quvvatlaydi.
+66. Ichki wiki har bir bo'lim tomonidan yangilanib boriladi.
+67. Kompaniya ISO 27001 nazoratlariga mos xarita yuritadi.
+68. Procurement moduli 2024-yilda ishga tushirilgan.
+69. Forecasting moduli 2025-yilda ishga tushirilgan.
+70. Cross-docking optimizatsiya piloti 2026-yilda faol.
+71. Kompaniya Ozarbayjon bozoriga chiqishni rejalashtirgan.
+72. Kompaniya Gruziya bozoriga chiqishni rejalashtirgan.
+73. ESG hisobot har yili e'lon qilinadi.
+74. Yo'nalishlar kesimida yoqilg'i samaradorligi kuzatiladi.
+75. Oylik hisobotlarda CO2 taxminlari beriladi.
+76. Mijozlar uchun trening portalida video va matn kurslar bor.
+77. Sertifikat imtihonlari har yili yangilanadi.
+78. API versiyalash semantik versiyalash tamoyiliga asoslanadi.
+79. Deprecated funksiyalar bo'yicha kamida 90 kun oldin ogohlantirish beriladi.
+80. Kompaniya missiyasi: mintaqaviy logistikani bashoratli va data-driven qilish.
