@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 AppEnv = Literal["local", "staging", "production"]
 ProviderName = Literal["mock", "openai", "anthropic", "gemini", "xai"]
 EmbeddingProviderName = Literal["mock", "openai", "gemini"]
+SessionBackendName = Literal["memory", "postgres"]
 
 
 class Settings(BaseSettings):
@@ -43,6 +44,13 @@ class Settings(BaseSettings):
     rabbitmq_chat_queue: str = "rag.chat"
     rabbitmq_chat_routing_key: str = "chat.request"
     worker_max_retries: int = Field(default=3, ge=0, le=10)
+    session_backend: SessionBackendName = "memory"
+    session_postgres_url: str = ""
+    session_pg_min_pool_size: int = Field(default=2, ge=1, le=50)
+    session_pg_max_pool_size: int = Field(default=20, ge=1, le=200)
+    session_cleanup_interval_seconds: int = Field(default=60, ge=5, le=3600)
+    session_ttl_minutes: int = Field(default=1440, ge=5, le=43200)
+    session_max_messages: int = Field(default=40, ge=4, le=500)
 
     default_top_k: int = Field(default=5, ge=1, le=20)
 
@@ -81,6 +89,16 @@ class Settings(BaseSettings):
         ):
             raise ValueError(
                 f"EMBEDDING_PROVIDER='{self.embedding_provider}' requires the matching API key."
+            )
+
+        if self.session_backend == "postgres" and not self.session_postgres_url:
+            raise ValueError(
+                "SESSION_BACKEND='postgres' requires SESSION_POSTGRES_URL to be set."
+            )
+
+        if self.app_env == "production" and self.session_backend != "postgres":
+            raise ValueError(
+                "SESSION_BACKEND must be 'postgres' when APP_ENV='production'."
             )
 
         return self

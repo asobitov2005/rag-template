@@ -16,6 +16,7 @@ from app.providers.factory import build_provider
 from app.retrieval.service import RetrievalService
 from app.schemas.chat import ChatRequest
 from app.services.chat import ChatService
+from app.services.session import SessionService
 
 logger = structlog.get_logger(__name__)
 
@@ -44,8 +45,23 @@ async def consume() -> None:
     retrieval = RetrievalService(settings)
     pipeline = IngestPipeline(retrieval)
     provider = build_provider(settings)
+    sessions = SessionService(
+        ttl_minutes=settings.session_ttl_minutes,
+        max_messages=settings.session_max_messages,
+        backend=settings.session_backend,
+        postgres_url=settings.session_postgres_url,
+        postgres_min_pool_size=settings.session_pg_min_pool_size,
+        postgres_max_pool_size=settings.session_pg_max_pool_size,
+        cleanup_interval_seconds=settings.session_cleanup_interval_seconds,
+    )
+    await sessions.initialize()
     chat_graph = build_chat_graph(provider=provider, retrieval=retrieval)
-    chat_service = ChatService(provider=provider, retrieval=retrieval, graph=chat_graph)
+    chat_service = ChatService(
+        provider=provider,
+        retrieval=retrieval,
+        graph=chat_graph,
+        sessions=sessions,
+    )
 
     await broker.declare_topology()
     channel = await broker.channel()
@@ -59,7 +75,7 @@ async def consume() -> None:
     )
 
     async def on_ingest(message: aio_pika.abc.AbstractIncomingMessage) -> None:
-        async with message.process():
+        async with message.process(requeue=True):
             raw_event = orjson.loads(message.body)
             event = EventEnvelope.model_validate(raw_event)
             retry_count = int(event.payload.get("_retry_count", 0))
@@ -118,7 +134,7 @@ async def consume() -> None:
                 )
 
     async def on_chat(message: aio_pika.abc.AbstractIncomingMessage) -> None:
-        async with message.process():
+        async with message.process(requeue=True):
             raw_event = orjson.loads(message.body)
             event = EventEnvelope.model_validate(raw_event)
             retry_count = int(event.payload.get("_retry_count", 0))
@@ -199,6 +215,7 @@ async def consume() -> None:
         await stop_event.wait()
     finally:
         logger.info("worker.stopping")
+        await sessions.close()
         await broker.close()
         logger.info("worker.stopped")
 
