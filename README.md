@@ -34,6 +34,9 @@ http://localhost:8000/docs
 - `GET /health/ready`
 - `POST /v1/chat`
 - `POST /v1/ingest`
+- `POST /v1/sessions`
+- `GET /v1/sessions/{session_id}`
+- `DELETE /v1/sessions/{session_id}`
 
 ## Design Notes
 
@@ -48,6 +51,15 @@ http://localhost:8000/docs
 - External callers use HTTP.
 - Service-to-service chat uses RabbitMQ directly.
 - Worker-side failures use bounded retries before returning `failed` events.
+- Ingest currently supports direct `content` text payloads; `source_uri`-only ingestion is not implemented yet.
+- Chat supports session management via `session_id` with Postgres persistence in production.
+
+## Session Storage
+
+- Use `SESSION_BACKEND=postgres` for production.
+- Point `SESSION_POSTGRES_URL` to your PostgreSQL instance.
+- `SESSION_PG_MIN_POOL_SIZE` and `SESSION_PG_MAX_POOL_SIZE` tune pool throughput.
+- `SESSION_TTL_MINUTES` controls expiry; expired sessions are cleaned automatically.
 
 ## RabbitMQ Contracts
 
