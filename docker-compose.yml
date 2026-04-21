@@ -12,6 +12,8 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_started
+      postgres:
+        condition: service_healthy
 
   worker:
     build:
@@ -25,6 +27,8 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_started
+      postgres:
+        condition: service_healthy
 
   rabbitmq:
     image: rabbitmq:4-management
@@ -40,5 +44,20 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
 
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: rag
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
 volumes:
   qdrant_data:
+  postgres_data:
