@@ -12,6 +12,8 @@ import structlog
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
+from app.core.exceptions import BadRequestError
+
 logger = structlog.get_logger(__name__)
 
 
@@ -59,7 +61,7 @@ Handler = Callable[[Request, Exception], Awaitable[JSONResponse]]
 
 def register_exception_handlers(app: FastAPI) -> None:
     handlers: list[tuple[type[Exception], Handler]] = [
-        (ValueError, _value_error_handler),
+        (BadRequestError, _value_error_handler),
         (aio_pika.exceptions.AMQPError, _broker_error_handler),
         (ConnectionError, _broker_error_handler),
         (Exception, _unhandled_error_handler),

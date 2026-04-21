@@ -10,8 +10,11 @@ class IngestRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_source(self) -> "IngestRequest":
-        if not self.source_uri and not self.content:
-            raise ValueError("Either source_uri or content must be provided.")
+        if not self.content:
+            raise ValueError(
+                "This scaffold currently requires `content`; "
+                "source_uri-only ingestion is not implemented."
+            )
         return self
 
 

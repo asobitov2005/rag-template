@@ -1,5 +1,6 @@
 from typing import Any
 
+from app.core.exceptions import BadRequestError
 from app.retrieval.service import RetrievalService
 
 
@@ -26,7 +27,9 @@ class IngestPipeline:
     async def process(self, payload: dict[str, Any]) -> int:
         content = payload.get("content")
         if not content:
-            raise ValueError("Only direct text content ingestion is implemented in this scaffold.")
+            raise BadRequestError(
+                "Only direct text content ingestion is implemented in this scaffold."
+            )
 
         chunks = chunk_text(content)
         metadata = {

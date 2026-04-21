@@ -2,12 +2,14 @@ name: deploy
 
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ["release"]
+    types: [completed]
     branches: ["main"]
 
 jobs:
   deploy-staging:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: staging
     steps:

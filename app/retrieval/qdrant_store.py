@@ -50,6 +50,10 @@ class QdrantStore:
         return len(points)
 
     async def search(self, vector: list[float], limit: int) -> list[str]:
+        exists = await self.client.collection_exists(self.collection_name)
+        if not exists:
+            return []
+
         response = await self.client.query_points(
             collection_name=self.collection_name,
             query=vector,
