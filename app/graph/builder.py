@@ -18,6 +18,7 @@ def build_chat_graph(provider: LLMProvider, retrieval: RetrievalService) -> Any:
         response = await provider.complete(
             prompt=state["question"],
             context=state.get("context", []),
+            history=state.get("history", []),
         )
         return {"answer": response, "provider": provider.name}
 
